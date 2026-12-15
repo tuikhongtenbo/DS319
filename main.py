@@ -44,6 +44,9 @@ def parse_args():
     parser.add_argument("--model_name", type=str, default="", help="Override API model name")
     parser.add_argument("--shots", type=int, default=0, help="Number of shots for API models")
     parser.add_argument("--batch_size", type=int, help="Override batch size")
+    parser.add_argument("--dataset", choices=["spatialmqa", "embspatial"])
+    parser.add_argument("--resume", action="store_true", help="Resume EmbSpatial training")
+    parser.add_argument("--smoke", action="store_true", help="Small, separately stored EmbSpatial check")
     parser.add_argument(
         "--num_workers",
         type=int,
@@ -57,6 +60,9 @@ def parse_args():
 # Training dispatchers
 
 def run_train(args, config: ExperimentConfig):
+    if config.dataset.name == "embspatial":
+        from src.embspatial.experiment import run_train as embspatial_train
+        return embspatial_train(args, config)
     set_seed(config.training.seed)
     model_type = config.model.model_type.lower()
     logger.info(f"Dispatching training for: {model_type}")
@@ -80,6 +86,9 @@ def run_train(args, config: ExperimentConfig):
 # Inference dispatchers
 
 def run_infer(args, config: ExperimentConfig):
+    if config.dataset.name == "embspatial":
+        from src.embspatial.experiment import run_infer as embspatial_infer
+        return embspatial_infer(args, config)
     model_type = config.model.model_type.lower()
     use_vllm = config.model.use_vllm
     logger.info(f"Dispatching inference for: {model_type} (vLLM={use_vllm})")
@@ -251,6 +260,14 @@ def run_eval(predictions=None, args=None):
         logger.info(f"Loading predictions from {pred_path}")
         predictions = load_jsonl(str(pred_path))
 
+    if args is not None and getattr(args, "dataset", None) == "embspatial":
+        from src.embspatial.metrics import calculate_metrics
+        metrics = calculate_metrics(predictions)
+        if args.out_results:
+            from src.embspatial.prepare import write_json
+            write_json(Path(args.out_results) / "metrics.json", metrics)
+        logger.info("EmbSpatial metrics: %s", json.dumps(metrics))
+        return metrics
     metrics = calculate_spatial_metrics(predictions)
 
     logger.info("--- Evaluation Results ---")
@@ -280,6 +297,10 @@ def main():
     config = None
     if args.config:
         config = ExperimentConfig.from_yaml(args.config)
+        if args.dataset:
+            config.dataset.name = args.dataset
+        else:
+            args.dataset = config.dataset.name
 
     if args.mode == "train":
         assert config is not None, "Training requires a config file."

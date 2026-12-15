@@ -25,12 +25,14 @@ class ModelConfig:
     lora_alpha: int = 32
     lora_dropout: float = 0.05
     lora_target_modules: List[str] = field(default_factory=lambda: ["q_proj", "k_proj", "v_proj"])
+    revision: Optional[str] = None
 
 @dataclass
 class DatasetConfig:
     data_path: str
     image_dir: str
     max_samples: Optional[int] = None
+    name: str = "spatialmqa"
 
 @dataclass
 class TrainingConfig:
@@ -45,6 +47,8 @@ class TrainingConfig:
     bf16: bool = True
     warmup_ratio: float = 0.02  # matches reference
     weight_decay: float = 0.0  # matches reference
+    deepspeed_zero_stage: int = 0
+    max_grad_norm: float = 0.0
 
 @dataclass
 class ExperimentConfig:

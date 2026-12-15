@@ -219,4 +219,5 @@ __marimo__/
 
 # Experiment outputs
 outputs/
+data/embspatial/
 data/images/

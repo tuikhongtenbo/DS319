@@ -1,0 +1,26 @@
+model:
+  model_name_or_path: llava-hf/llava-1.5-7b-hf
+  model_type: llava-v1.5-7b
+  revision: b234b804b114d9e37bb655e11cbbb5f5e971b7a9
+  use_lora: true
+  lora_r: 128
+  lora_alpha: 256
+  lora_dropout: 0.05
+  lora_target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+dataset:
+  name: embspatial
+  data_path: data/embspatial
+  image_dir: data/embspatial/images
+training:
+  output_dir: outputs/embspatial/llava_finetuned
+  num_epochs: 10
+  batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 2.0e-4
+  weight_decay: 0.0
+  warmup_ratio: 0.02
+  patience: 10
+  seed: 42
+  bf16: true
+  max_grad_norm: 1.0
+  deepspeed_zero_stage: 0

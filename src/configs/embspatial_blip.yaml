@@ -1,0 +1,18 @@
+model:
+  model_name_or_path: Salesforce/blip-vqa-base
+  model_type: blip-vqa-base
+  revision: 787b3d35d57e49572baabd22884b3d5a05acf072
+dataset:
+  name: embspatial
+  data_path: data/embspatial
+  image_dir: data/embspatial/images
+training:
+  output_dir: outputs/embspatial/blip_finetuned
+  num_epochs: 30
+  batch_size: 8
+  gradient_accumulation_steps: 2
+  learning_rate: 6.0e-7
+  weight_decay: 0.01
+  patience: 10
+  seed: 42
+  bf16: true

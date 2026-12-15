@@ -2,7 +2,65 @@
 
 Clean reimplementation of [SpatialMQA](https://github.com/liuziyan/SpatialMQA) aligned with the original training and inference behavior. This repository provides a unified dispatcher (`main.py`) over model-specific trainers and inference scripts.
 
-## Supported Models
+## EmbSpatial experiments
+
+Use the existing **conda env `spatial`**. The complete, resumable sequence is:
+
+```bash
+conda activate spatial
+bash scripts/embspatial.sh --smoke  # isolated under outputs/embspatial_smoke
+bash scripts/embspatial.sh          # full four-run experiment
+```
+
+Install missing extras with `python -m pip install -r src/requirements/requirement_embspatial.txt`.
+The runner downloads the pinned original Phineas476 release, decodes images, freezes
+a seed-42 image-grouped 90/10 SFT train/dev split, and removes any SFT/Bench image
+overlap. Only relation QA is trained; its question variants cycle by epoch.
+The full benchmark is always 3,640 questions. Dataset manifests include split
+checksums and counts. Large datasets, checkpoints and outputs are git-ignored.
+
+BLIP is fully tuned at LR 6e-7, microbatch 8 × accumulation 2. HF LLaVA-1.5-7B
+uses rank-128/alpha-256 language-model LoRA plus the multimodal projector, frozen
+vision encoder, LR 2e-4, two GPUs and ZeRO-2 (microbatch 1 × accumulation 8 × 2
+GPUs). Both use BF16, effective batch 16, at most 30 epochs and patience 10.
+The best checkpoint maximizes generated SFT QA accuracy. The actual SFT release
+answers close/far questions with object names, so these are matched against a
+unique object candidate from the sample's object list; the other four groups
+use extracted relations. This corrects the initial plan's relation-only dev
+scorer, which would reject even correct depth answers. Neither parser uses the
+gold answer to interpret predictions. The relation parser rejects ambiguity and
+negation but does not verify subject/object ordering. Ties retain the earlier epoch.
+
+Both inference settings use identical MCQ prompts with all four options and
+greedy generation (one beam, 20 new tokens). Only generated tokens are scored.
+Bench parser `choice_semantic_v2` accepts explicit answer letters in natural
+phrasing, exact or uniquely contained option text, common spatial paraphrases,
+and a bare relation identifying exactly one option. Exact/longest object names
+resolve nested names such as toilet/toilet paper. Full spatial sentences retain
+entity order; bare relations cannot infer a depth object's identity. A rejected
+alternative after a comma/semicolon or "but" ("B, not A") does not negate the
+positive answer. Other negation, uncertainty, ambiguous or contradictory evidence
+remains invalid. This is reproducible linguistic matching, not an unrestricted
+semantic model; unseen paraphrases can still be missed. Gold answers and question
+relation labels are never used to resolve Bench predictions. Parser version is
+recorded in metrics; previous zero-shot results are in `parser_v1_archive/`.
+P/R are macro over
+A/B/C/D; F1 is the harmonic mean of those macro P/R, matching the existing
+SpatialMQA convention rather than conventional mean per-class F1. Horizon groups
+left/right, depth close/far, and vertical above/under, using the question's
+`relation` field. Empty-axis smoke metrics are null, not zero.
+
+Artifacts live under `outputs/embspatial/`: `status.json`, four experiment
+directories with raw predictions, metrics, pinned configs/environment versions,
+training logs, best weights and resume state. `summary.csv` and `summary.json`
+are produced only after all four complete, aligned Bench runs pass validation;
+the seven reported metric columns are percentages. Re-running the runner resumes
+inference and training. To re-score: `python main.py --mode eval --dataset
+embspatial --out_results outputs/embspatial/blip_zero_shot` (one shell line).
+The original SpatialMQA configs remain the default. LLaVA uses the HF conversion
+instead of the legacy native library; pad-to-square preprocessing is preserved.
+
+## SpatialMQA supported models
 
 | Task      | Model          | Setting                |
 | --------- | -------------- | ---------------------- |
